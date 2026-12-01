@@ -363,11 +363,15 @@ fn compileRaylib(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
             setDesktopPlatform(raylib, options.platform);
         },
         .macos => {
-            // Include xcode_frameworks for cross compilation
-            if (b.lazyDependency("xcode_frameworks", .{})) |dep| {
-                raylib.root_module.addSystemFrameworkPath(dep.path("Frameworks"));
-                raylib.root_module.addSystemIncludePath(dep.path("include"));
-                raylib.root_module.addLibraryPath(dep.path("lib"));
+            // Include xcode_frameworks for cross compilation only.
+            // Native macOS builds use the system SDK; skipping the lazy fetch
+            // avoids Zig's git fetch failing on CI (ProtocolError).
+            if (builtin.os.tag != .macos) {
+                if (b.lazyDependency("xcode_frameworks", .{})) |dep| {
+                    raylib.root_module.addSystemFrameworkPath(dep.path("Frameworks"));
+                    raylib.root_module.addSystemIncludePath(dep.path("include"));
+                    raylib.root_module.addLibraryPath(dep.path("lib"));
+                }
             }
 
             // On macos rglfw.c include Objective-C files.

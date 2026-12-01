@@ -17,17 +17,28 @@ pub fn build(b: *std.Build) void {
 
     test_mod.addImport("vm", vm_mod);
 
+    const programs_mod = b.createModule(.{
+        .root_source_file = b.path("src/programs.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    programs_mod.addImport("vm", vm_mod);
+
     const tests = b.addTest(.{ .root_module = test_mod });
     const run_tests = b.addRunArtifact(tests);
 
     const test_cmd = b.step("test", "Run the vm tests");
     test_cmd.dependOn(&run_tests.step);
 
+    const programs_tests = b.addTest(.{ .root_module = programs_mod });
+    test_cmd.dependOn(&b.addRunArtifact(programs_tests).step);
+
     const raylib = b.dependency("raylib", .{ .target = target, .optimize = optimize });
     const raylib_lib = raylib.artifact("raylib");
 
     const app_mod = b.createModule(.{ .root_source_file = b.path("src/app.zig"), .target = target, .optimize = optimize });
     app_mod.addImport("vm", vm_mod);
+    app_mod.addImport("programs", programs_mod);
     app_mod.addAnonymousImport("kaleidoscope", .{ .root_source_file = b.path("res/kaleidoscope.ch8") });
     app_mod.linkLibrary(raylib_lib);
 
